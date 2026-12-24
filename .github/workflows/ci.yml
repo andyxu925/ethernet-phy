@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, 'feat/**' ]
+  pull_request:
+    branches: [ main ]
+
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: verilator/verilator:latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Verible
+        run: |
+          apt-get update && apt-get install -y curl
+          curl -fsSL https://github.com/chipsalliance/verible/releases/download/v0.0-4318-g18044dc8/verible-v0.0-4318-g18044dc8-linux-static-x86_64.tar.gz | tar -xz -C /usr/local --strip-components=1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Install uv dependencies
+        run: uv sync
+
+      - name: Lint and format SystemVerilog
+        run: |
+          verible-verilog-lint rtl/*.sv
+          verible-verilog-format --verify --inplace rtl/*.sv
+
+      - name: Lint and format Python
+        run: |
+          uv run ruff check
+          uv run ruff format --check
+
+      - name: Run cocotb testbenches
+        run: uv run pytest

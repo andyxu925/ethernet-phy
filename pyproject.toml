@@ -9,4 +9,11 @@ dependencies = []
 [dependency-groups]
 dev = [
     "cocotb>=2.1.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
 ]
+
+[tool.pytest]
+testpaths = ["tb"]
+python_files = ["tb_*.py"]
+python_functions = ["tb_*"]

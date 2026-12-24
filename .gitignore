@@ -8,3 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Simulation artifacts
+sim_build/
+*.fst
+*.result.xml
+results.xml
+coverage.dat
