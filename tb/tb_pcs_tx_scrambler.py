@@ -150,7 +150,7 @@ async def test_stall(dut):
         await Timer(1, unit="ps")
 
 
-def main():
+def tb_pcs_tx_scrambler():
     root = Path(__file__).resolve().parents[1]
     hdl_toplevel = "pcs_tx_scrambler"
     build_dir = root / "sim_build" / hdl_toplevel
@@ -186,4 +186,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    tb_pcs_tx_scrambler()
