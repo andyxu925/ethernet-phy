@@ -30,8 +30,8 @@ jobs:
 
       - name: Lint and format SystemVerilog
         run: |
-          verible-verilog-lint rtl/*.sv
-          verible-verilog-format --verify --inplace rtl/*.sv
+          verible-verilog-lint rtl/*.sv tb/*.sv
+          verible-verilog-format --verify --inplace rtl/*.sv tb/*.sv
 
       - name: Lint and format Python
         run: |
