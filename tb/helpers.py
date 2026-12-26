@@ -22,6 +22,26 @@ def unpack_block(block: int) -> tuple[int, int]:
     return (block >> 2) & ((1 << 64) - 1), block & ((1 << 2) - 1)
 
 
+def scramble_payload(state: int, payload: int) -> tuple[int, int]:
+    scrambled_payload = 0
+    for i in range(64):
+        in_bit = (payload >> i) & 1
+        out_bit = in_bit ^ ((state >> 38) & 1) ^ ((state >> 57) & 1)
+        scrambled_payload |= out_bit << i
+        state = ((state << 1) | out_bit) & ((1 << 58) - 1)
+    return state, scrambled_payload
+
+
+def descramble_payload(state: int, payload: int) -> tuple[int, int]:
+    descrambled_payload = 0
+    for i in range(64):
+        in_bit = (payload >> i) & 1
+        out_bit = in_bit ^ ((state >> 38) & 1) ^ ((state >> 57) & 1)
+        descrambled_payload |= out_bit << i
+        state = ((state << 1) | in_bit) & ((1 << 58) - 1)
+    return state, descrambled_payload
+
+
 def run(hdl_toplevel: str, sources: tuple[Path, ...]) -> None:
     build_dir = ROOT / "sim_build" / hdl_toplevel
     test_module = f"tb_{hdl_toplevel}"
