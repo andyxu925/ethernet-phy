@@ -4,6 +4,9 @@ from cocotb_tools.runner import get_runner
 
 ROOT = Path(__file__).resolve().parents[1]
 
+PCS_SH_CTRL = 0b01
+PCS_SH_DATA = 0b10
+
 CORNERS = (
     0x0000_0000_0000_0000,
     0xFFFF_FFFF_FFFF_FFFF,

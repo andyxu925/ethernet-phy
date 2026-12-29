@@ -4,7 +4,7 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.queue import Queue
 from cocotb.triggers import ClockCycles, ReadOnly, RisingEdge
-from helpers import CORNERS, ROOT, pack_block, run, unpack_block
+from helpers import CORNERS, PCS_SH_CTRL, ROOT, pack_block, run, unpack_block
 
 
 async def rst(dut):
@@ -61,7 +61,7 @@ async def test_reset(dut):
 
     await ReadOnly()
     assert int(dut.valid_o.value) == 0
-    assert unpack_block(int(dut.block_o.value)) == (0x0000_0000_0000_0000, 0b10)
+    assert unpack_block(int(dut.block_o.value)) == (0, PCS_SH_CTRL)
 
 
 @cocotb.test
@@ -116,7 +116,7 @@ async def test_mid_reset_tx_rx(dut):
     await ClockCycles(dut.clk_i, 4)
     await ReadOnly()
     assert int(dut.valid_o.value) == 0
-    assert unpack_block(int(dut.block_o.value)) == (0x0000_0000_0000_0000, 0b10)
+    assert unpack_block(int(dut.block_o.value)) == (0, PCS_SH_CTRL)
 
     await RisingEdge(dut.clk_i)
     dut.valid_i.value = 0
@@ -183,7 +183,7 @@ async def test_mid_reset_rx(dut):
     await ClockCycles(dut.clk_i, 4)
     await ReadOnly()
     assert int(dut.valid_o.value) == 0
-    assert unpack_block(int(dut.block_o.value)) == (0x0000_0000_0000_0000, 0b10)
+    assert unpack_block(int(dut.block_o.value)) == (0, PCS_SH_CTRL)
 
     await RisingEdge(dut.clk_i)
     dut.rx_rst_i.value = 0
