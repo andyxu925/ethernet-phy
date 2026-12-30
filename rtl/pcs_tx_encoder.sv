@@ -71,7 +71,7 @@ module pcs_tx_encoder
           pcs_block.sh = PCS_SH_CTRL;
         end
       end
-      XMII_TXC_CCCC_CDDD: begin
+      XMII_TXC_DDDC_CCCC: begin
         if (data[4] == XMII_START) begin
           pcs_block.payload = {>>{data[7:5], 4'b0000, ctrl[3:0], PCS_BT_S4}};
           pcs_block.sh = PCS_SH_CTRL;
@@ -80,7 +80,7 @@ module pcs_tx_encoder
           pcs_block.sh = PCS_SH_CTRL;
         end
       end
-      XMII_TXC_CDDD_CDDD: begin
+      XMII_TXC_DDDC_DDDC: begin
         if (data[0] == XMII_SEQ && data[4] == XMII_START) begin
           pcs_block.payload = {>>{data[7:5], 4'b0000, PCS_O_CODE_SEQ, data[3:1], PCS_BT_O0S4}};
           pcs_block.sh = PCS_SH_CTRL;
@@ -89,55 +89,55 @@ module pcs_tx_encoder
           pcs_block.sh = PCS_SH_CTRL;
         end
       end
-      XMII_TXC_CDDD_DDDD: begin
+      XMII_TXC_DDDD_DDDC: begin
         if (data[0] == XMII_START) begin
           pcs_block.payload = {>>{data[7:1], PCS_BT_S0}};
           pcs_block.sh = PCS_SH_CTRL;
         end
       end
-      XMII_TXC_CDDD_CCCC: begin
+      XMII_TXC_CCCC_DDDC: begin
         if (data[0] == XMII_SEQ) begin
           pcs_block.payload = {>>{ctrl[7:4], PCS_O_CODE_SEQ, data[3:1], PCS_BT_O0}};
           pcs_block.sh = PCS_SH_CTRL;
         end
       end
-      XMII_TXC_DTCC_CCCC: begin
+      XMII_TXC_CCCC_CCTD: begin
         if (data[1] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7:2], 6'b000000, data[0], PCS_BT_T1}};
           pcs_block.sh = PCS_SH_CTRL;
         end
       end
-      XMII_TXC_DDTC_CCCC: begin
+      XMII_TXC_CCCC_CTDD: begin
         if (data[2] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7:3], 5'b00000, data[1:0], PCS_BT_T2}};
           pcs_block.sh = PCS_SH_CTRL;
         end
       end
-      XMII_TXC_DDDT_CCCC: begin
+      XMII_TXC_CCCC_TDDD: begin
         if (data[3] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7:4], 4'b0000, data[2:0], PCS_BT_T3}};
           pcs_block.sh = PCS_SH_CTRL;
         end
       end
-      XMII_TXC_DDDD_TCCC: begin
+      XMII_TXC_CCCT_DDDD: begin
         if (data[4] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7:5], 3'b000, data[3:0], PCS_BT_T4}};
           pcs_block.sh = PCS_SH_CTRL;
         end
       end
-      XMII_TXC_DDDD_DTCC: begin
+      XMII_TXC_CCTD_DDDD: begin
         if (data[5] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7:6], 2'b00, data[4:0], PCS_BT_T5}};
           pcs_block.sh = PCS_SH_CTRL;
         end
       end
-      XMII_TXC_DDDD_DDTC: begin
+      XMII_TXC_CTDD_DDDD: begin
         if (data[6] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7], 1'b0, data[5:0], PCS_BT_T6}};
           pcs_block.sh = PCS_SH_CTRL;
         end
       end
-      XMII_TXC_DDDD_DDDT: begin
+      XMII_TXC_TDDD_DDDD: begin
         if (data[7] == XMII_TERM) begin
           pcs_block.payload = {>>{data[6:0], PCS_BT_T7}};
           pcs_block.sh = PCS_SH_CTRL;
@@ -167,14 +167,66 @@ module pcs_tx_encoder
               t_bt = T_BT_C;
             end
           end
-          PCS_BT_O4, PCS_BT_O0O4, PCS_BT_O0: begin
-            t_bt = T_BT_C;
+          PCS_BT_O4: begin
+            if (pcs_block.payload[35:8] == {4{PCS_CTRL_IDLE}}) begin
+              t_bt = T_BT_C;
+            end
           end
-          PCS_BT_S4, PCS_BT_O0S4, PCS_BT_S0: begin
+          PCS_BT_S4: begin
+            if (pcs_block.payload[35:8] == {4{PCS_CTRL_IDLE}}) begin
+              t_bt = T_BT_S;
+            end
+          end
+          PCS_BT_O0S4: begin
             t_bt = T_BT_S;
           end
-          PCS_BT_T0, PCS_BT_T1, PCS_BT_T2, PCS_BT_T3,
-          PCS_BT_T4, PCS_BT_T5, PCS_BT_T6, PCS_BT_T7: begin
+          PCS_BT_O0O4: begin
+            t_bt = T_BT_C;
+          end
+          PCS_BT_S0: begin
+            t_bt = T_BT_S;
+          end
+          PCS_BT_O0: begin
+            if (pcs_block.payload[63:36] == {4{PCS_CTRL_IDLE}}) begin
+              t_bt = T_BT_C;
+            end
+          end
+          PCS_BT_T0: begin
+            if (pcs_block.payload[63:15] == {7{PCS_CTRL_IDLE}}) begin
+              t_bt = T_BT_T;
+            end
+          end
+          PCS_BT_T1: begin
+            if (pcs_block.payload[63:22] == {6{PCS_CTRL_IDLE}}) begin
+              t_bt = T_BT_T;
+            end
+          end
+          PCS_BT_T2: begin
+            if (pcs_block.payload[63:29] == {5{PCS_CTRL_IDLE}}) begin
+              t_bt = T_BT_T;
+            end
+          end
+          PCS_BT_T3: begin
+            if (pcs_block.payload[63:36] == {4{PCS_CTRL_IDLE}}) begin
+              t_bt = T_BT_T;
+            end
+          end
+          PCS_BT_T4: begin
+            if (pcs_block.payload[63:43] == {3{PCS_CTRL_IDLE}}) begin
+              t_bt = T_BT_T;
+            end
+          end
+          PCS_BT_T5: begin
+            if (pcs_block.payload[63:50] == {2{PCS_CTRL_IDLE}}) begin
+              t_bt = T_BT_T;
+            end
+          end
+          PCS_BT_T6: begin
+            if (pcs_block.payload[63:57] == PCS_CTRL_IDLE) begin
+              t_bt = T_BT_T;
+            end
+          end
+          PCS_BT_T7: begin
             t_bt = T_BT_T;
           end
           default: begin
