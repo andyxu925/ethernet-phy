@@ -37,9 +37,9 @@ module pcs_tx_encoder
   pcs_block_t tx_coded_d;
 
   function automatic pcs_block_t encode(input xmii_word_t xmii_word);
-    logic [7:0][7:0] data;
-    logic [7:0][6:0] ctrl;
-    pcs_block_t pcs_block;
+    logic       [7:0][7:0] data;
+    logic       [7:0][6:0] ctrl;
+    pcs_block_t            pcs_block;
 
     data = {>>{xmii_word.data}};
     for (int i = 0; i < 8; i++) begin
@@ -60,87 +60,87 @@ module pcs_tx_encoder
     case (xmii_txc_e'(xmii_word.ctrl))
       XMII_TXC_DDDD_DDDD: begin
         pcs_block.payload = {>>{data}};
-        pcs_block.sh = PCS_SH_DATA;
+        pcs_block.sh      = PCS_SH_DATA;
       end
       XMII_TXC_CCCC_CCCC: begin
         if (data[0] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7:1], 7'b0000000, PCS_BT_T0}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end else begin
           pcs_block.payload = {>>{ctrl, PCS_BT_C}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       XMII_TXC_DDDC_CCCC: begin
         if (data[4] == XMII_START) begin
           pcs_block.payload = {>>{data[7:5], 4'b0000, ctrl[3:0], PCS_BT_S4}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end else if (data[4] == XMII_SEQ) begin
           pcs_block.payload = {>>{data[7:5], PCS_O_CODE_SEQ, ctrl[3:0], PCS_BT_O4}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       XMII_TXC_DDDC_DDDC: begin
         if (data[0] == XMII_SEQ && data[4] == XMII_START) begin
           pcs_block.payload = {>>{data[7:5], 4'b0000, PCS_O_CODE_SEQ, data[3:1], PCS_BT_O0S4}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end else if (data[0] == XMII_SEQ && data[4] == XMII_SEQ) begin
           pcs_block.payload = {>>{data[7:5], {2{PCS_O_CODE_SEQ}}, data[3:1], PCS_BT_O0O4}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       XMII_TXC_DDDD_DDDC: begin
         if (data[0] == XMII_START) begin
           pcs_block.payload = {>>{data[7:1], PCS_BT_S0}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       XMII_TXC_CCCC_DDDC: begin
         if (data[0] == XMII_SEQ) begin
           pcs_block.payload = {>>{ctrl[7:4], PCS_O_CODE_SEQ, data[3:1], PCS_BT_O0}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       XMII_TXC_CCCC_CCTD: begin
         if (data[1] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7:2], 6'b000000, data[0], PCS_BT_T1}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       XMII_TXC_CCCC_CTDD: begin
         if (data[2] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7:3], 5'b00000, data[1:0], PCS_BT_T2}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       XMII_TXC_CCCC_TDDD: begin
         if (data[3] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7:4], 4'b0000, data[2:0], PCS_BT_T3}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       XMII_TXC_CCCT_DDDD: begin
         if (data[4] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7:5], 3'b000, data[3:0], PCS_BT_T4}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       XMII_TXC_CCTD_DDDD: begin
         if (data[5] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7:6], 2'b00, data[4:0], PCS_BT_T5}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       XMII_TXC_CTDD_DDDD: begin
         if (data[6] == XMII_TERM) begin
           pcs_block.payload = {>>{ctrl[7], 1'b0, data[5:0], PCS_BT_T6}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       XMII_TXC_TDDD_DDDD: begin
         if (data[7] == XMII_TERM) begin
           pcs_block.payload = {>>{data[6:0], PCS_BT_T7}};
-          pcs_block.sh = PCS_SH_CTRL;
+          pcs_block.sh      = PCS_SH_CTRL;
         end
       end
       default: begin
