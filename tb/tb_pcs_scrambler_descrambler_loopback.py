@@ -1,10 +1,13 @@
 from random import getrandbits
 
 import cocotb
+import eth_phy_pkg as pkg
+import eth_phy_ref as ref
 from cocotb.clock import Clock
 from cocotb.queue import Queue
 from cocotb.triggers import ClockCycles, ReadOnly, RisingEdge
-from helpers import CORNERS, PCS_SH_CTRL, ROOT, pack_block, run, unpack_block
+
+# from helpers import ref.CORNERS, pkg.PCS_SH_CTRL, ROOT, ref.pack_block, run, ref.unpack_block
 
 
 async def rst(dut):
@@ -27,7 +30,7 @@ async def init(dut):
 
 async def step(dut, q, valid, payload, sh):
     await RisingEdge(dut.clk_i)
-    block = pack_block(payload, sh)
+    block = ref.pack_block(payload, sh)
     dut.valid_i.value = valid
     dut.block_i.value = block
     if valid:
@@ -61,7 +64,7 @@ async def test_reset(dut):
 
     await ReadOnly()
     assert int(dut.valid_o.value) == 0
-    assert unpack_block(int(dut.block_o.value)) == (0, PCS_SH_CTRL)
+    assert ref.unpack_block(int(dut.block_o.value)) == (0, pkg.PCS_SH_CTRL)
 
 
 @cocotb.test
@@ -70,7 +73,7 @@ async def test_corners(dut):
 
     q = Queue()
 
-    for payload in CORNERS:
+    for payload in ref.CORNERS:
         for sh in range(4):
             await step(dut, q, 1, payload, sh)
 
@@ -116,7 +119,7 @@ async def test_mid_reset_tx_rx(dut):
     await ClockCycles(dut.clk_i, 4)
     await ReadOnly()
     assert int(dut.valid_o.value) == 0
-    assert unpack_block(int(dut.block_o.value)) == (0, PCS_SH_CTRL)
+    assert ref.unpack_block(int(dut.block_o.value)) == (0, pkg.PCS_SH_CTRL)
 
     await RisingEdge(dut.clk_i)
     dut.valid_i.value = 0
@@ -183,7 +186,7 @@ async def test_mid_reset_rx(dut):
     await ClockCycles(dut.clk_i, 4)
     await ReadOnly()
     assert int(dut.valid_o.value) == 0
-    assert unpack_block(int(dut.block_o.value)) == (0, PCS_SH_CTRL)
+    assert ref.unpack_block(int(dut.block_o.value)) == (0, pkg.PCS_SH_CTRL)
 
     await RisingEdge(dut.clk_i)
     dut.rx_rst_i.value = 0
@@ -208,13 +211,13 @@ async def test_mid_reset_rx(dut):
 def tb_pcs_scrambler_descrambler_loopback():
     hdl_toplevel = "pcs_scrambler_descrambler_loopback"
     sources = (
-        ROOT / "rtl" / "eth_phy_pkg.sv",
-        ROOT / "rtl" / "pcs_tx_scrambler.sv",
-        ROOT / "rtl" / "pcs_rx_descrambler.sv",
-        ROOT / "tb" / f"{hdl_toplevel}.sv",
+        ref.ROOT / "rtl" / "eth_phy_pkg.sv",
+        ref.ROOT / "rtl" / "pcs_tx_scrambler.sv",
+        ref.ROOT / "rtl" / "pcs_rx_descrambler.sv",
+        ref.ROOT / "tb" / f"{hdl_toplevel}.sv",
     )
 
-    run(hdl_toplevel, sources)
+    ref.run(hdl_toplevel, sources)
 
 
 if __name__ == "__main__":
