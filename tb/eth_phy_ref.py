@@ -1,12 +1,8 @@
 from pathlib import Path
 
-from cocotb_tools.runner import get_runner
+import eth_phy_pkg as pkg
 
 ROOT = Path(__file__).resolve().parents[1]
-
-PCS_SH_CTRL = 0b01
-PCS_SH_DATA = 0b10
-
 CORNERS = (
     0x0000_0000_0000_0000,
     0xFFFF_FFFF_FFFF_FFFF,
@@ -15,6 +11,28 @@ CORNERS = (
     *(1 << i for i in range(64)),
     *(~(1 << i) & ((1 << 64) - 1) for i in range(64)),
 )
+
+
+def concat(*fields: tuple[int, int]) -> int:
+    out = 0
+    for value, width in fields:
+        out = (out << width) | (value & ((1 << width) - 1))
+    return out
+
+
+def xmii_pack(ctrl: int, data: int) -> int:
+    return ((ctrl & ((1 << 8) - 1)) << 64) | (data & ((1 << 64) - 1))
+
+
+def pcs_pack(payload: int, sh: int) -> int:
+    return ((payload & ((1 << 64) - 1)) << 2) | (sh & ((1 << 2) - 1))
+
+
+def data_vector(payload: int) -> tuple[int, int]:
+    return (
+        xmii_pack(pkg.XMII_TXC_DDDD_DDDD, payload),
+        pcs_pack(payload, pkg.PCS_SH_DATA),
+    )
 
 
 def pack_block(payload: int, sh: int) -> int:
@@ -46,6 +64,8 @@ def descramble_payload(state: int, payload: int) -> tuple[int, int]:
 
 
 def run(hdl_toplevel: str, sources: tuple[Path, ...]) -> None:
+    from cocotb_tools.runner import get_runner
+
     build_dir = ROOT / "sim_build" / hdl_toplevel
     test_module = f"tb_{hdl_toplevel}"
     test_dir = ROOT / "tb"
