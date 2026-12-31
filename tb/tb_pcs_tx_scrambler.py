@@ -1,18 +1,11 @@
 from random import getrandbits
 
 import cocotb
+import eth_phy_pkg as pkg
+import eth_phy_ref as ref
 from cocotb.clock import Clock
 from cocotb.queue import Queue
 from cocotb.triggers import ClockCycles, ReadOnly, RisingEdge
-from helpers import (
-    CORNERS,
-    PCS_SH_CTRL,
-    ROOT,
-    pack_block,
-    run,
-    scramble_payload,
-    unpack_block,
-)
 
 
 async def rst(dut):
@@ -33,12 +26,12 @@ async def init(dut):
 
 async def step(dut, q, lfsr, valid, payload, sh):
     await RisingEdge(dut.clk_i)
-    block = pack_block(payload, sh)
+    block = ref.pack_block(payload, sh)
     dut.valid_i.value = valid
     dut.block_i.value = block
     if valid:
-        lfsr, expected = scramble_payload(lfsr, payload)
-        q.put_nowait(pack_block(expected, sh))
+        lfsr, expected = ref.scramble_payload(lfsr, payload)
+        q.put_nowait(ref.pack_block(expected, sh))
 
     await ReadOnly()
     if int(dut.valid_o.value) == 1:
@@ -70,7 +63,7 @@ async def test_reset(dut):
 
     await ReadOnly()
     assert int(dut.valid_o.value) == 0
-    assert unpack_block(int(dut.block_o.value)) == (0, PCS_SH_CTRL)
+    assert ref.unpack_block(int(dut.block_o.value)) == (0, pkg.PCS_SH_CTRL)
 
 
 @cocotb.test
@@ -80,7 +73,7 @@ async def test_corners(dut):
     q = Queue()
     lfsr = (1 << 58) - 1
 
-    for payload in CORNERS:
+    for payload in ref.CORNERS:
         for sh in range(4):
             lfsr = await step(dut, q, lfsr, 1, payload, sh)
 
@@ -128,7 +121,7 @@ async def test_mid_reset(dut):
     await ClockCycles(dut.clk_i, 4)
     await ReadOnly()
     assert int(dut.valid_o.value) == 0
-    assert unpack_block(int(dut.block_o.value)) == (0, PCS_SH_CTRL)
+    assert ref.unpack_block(int(dut.block_o.value)) == (0, pkg.PCS_SH_CTRL)
 
     await RisingEdge(dut.clk_i)
     dut.valid_i.value = 0
@@ -149,11 +142,11 @@ async def test_mid_reset(dut):
 def tb_pcs_tx_scrambler():
     hdl_toplevel = "pcs_tx_scrambler"
     sources = (
-        ROOT / "rtl" / "eth_phy_pkg.sv",
-        ROOT / "rtl" / f"{hdl_toplevel}.sv",
+        ref.ROOT / "rtl" / "eth_phy_pkg.sv",
+        ref.ROOT / "rtl" / f"{hdl_toplevel}.sv",
     )
 
-    run(hdl_toplevel, sources)
+    ref.run(hdl_toplevel, sources)
 
 
 if __name__ == "__main__":
