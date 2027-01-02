@@ -217,7 +217,6 @@ async def test_error_exit(dut):
         await step(dut, q, ref.ERR_VECTOR)
         await step(dut, q, terminate_vector)
         await step(dut, q, ref.IDLE_VECTOR)
-
     # RX_E: (R_TYPE(rx_coded) = T * R_TYPE_NEXT = S) -> RX_T
     for start_vector in ref.START_VECTORS.values():
         for terminate_vector in ref.TERMINATE_VECTORS.values():
@@ -255,6 +254,40 @@ async def test_error_exit(dut):
     for start_vector in ref.START_VECTORS.values():
         await step(dut, q, ref.ERR_VECTOR)
         await step(dut, q, (EBLOCK_R, start_vector[1]))
+        await step(dut, q, ref.IDLE_VECTOR)
+
+    await flush(dut, q)
+
+
+@cocotb.test
+async def test_invalid_sync_headers(dut):
+    await init(dut)
+    q = Queue()
+    q.put_nowait(ref.XMII_WORD_IDLE)
+    q.put_nowait(ref.XMII_WORD_IDLE)
+
+    for sh in (0b00, 0b11):
+        # RX_C: R_TYPE(rx_coded) = E -> RX_E
+        await step(dut, q, (EBLOCK_R, (ref.IDLE_VECTOR[1] & ~0b11) | sh))
+        await step(dut, q, ref.IDLE_VECTOR)
+
+        # RX_D: R_TYPE(rx_coded) = E -> RX_E
+        for start_vector in ref.START_VECTORS.values():
+            await step(dut, q, start_vector)
+            await step(dut, q, (EBLOCK_R, (ref.IDLE_VECTOR[1] & ~0b11) | sh))
+            await step(dut, q, ref.IDLE_VECTOR)
+
+        # RX_D: (R_TYPE(rx_coded) = T * R_TYPE_NEXT = E) -> RX_E
+        for start_vector in ref.START_VECTORS.values():
+            for terminate_vector in ref.TERMINATE_VECTORS.values():
+                await step(dut, q, start_vector)
+                await step(dut, q, (EBLOCK_R, terminate_vector[1]))
+                await step(dut, q, (EBLOCK_R, (ref.IDLE_VECTOR[1] & ~0b11) | sh))
+                await step(dut, q, ref.IDLE_VECTOR)
+
+        # RX_E: R_TYPE(rx_coded) = E -> RX_E
+        await step(dut, q, (EBLOCK_R, (ref.IDLE_VECTOR[1] & ~0b11) | sh))
+        await step(dut, q, (EBLOCK_R, (ref.IDLE_VECTOR[1] & ~0b11) | sh))
         await step(dut, q, ref.IDLE_VECTOR)
 
     await flush(dut, q)
