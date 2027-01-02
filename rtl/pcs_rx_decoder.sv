@@ -43,7 +43,7 @@ module pcs_rx_decoder
 
     valid = '1;
 
-    for (int i = '0; i < 8; i++) begin
+    for (int i = 0; i < 8; i++) begin
       if (i < cnt) begin
         if (!(pcs_ctrl_e'(payload[offset+7*i+:7]) inside {PCS_CTRL_IDLE, PCS_CTRL_ERR})) begin
           valid = '0;
@@ -174,8 +174,9 @@ module pcs_rx_decoder
   endfunction
 
   function automatic xmii_word_t decode(pcs_block_t pcs_block);
-    logic [7:0]      ctrl;
-    logic [7:0][7:0] data;
+    logic [ 7:0]      ctrl;
+    logic [ 7:0][7:0] data;
+    logic [63:0]      data_flat;
 
     ctrl = XMII_TXC_CCCC_CCCC;
     data = {>>{{8{XMII_ERR}}}};
@@ -306,7 +307,8 @@ module pcs_rx_decoder
       end
     endcase
 
-    return '{ctrl: ctrl, data: {>>{data}}};
+    data_flat = {>>{data}};
+    return '{ctrl: ctrl, data: data_flat};
   endfunction
 
   assign r_bt_d = r_type(rx_coded_i);
@@ -317,15 +319,15 @@ module pcs_rx_decoder
         case (r_bt_q)
           R_BT_C: begin
             rx_state_d = RX_C;
-            rx_raw_d   = LBlockR;
+            rx_raw_d   = decode(rx_coded_q);
           end
           R_BT_S: begin
             rx_state_d = RX_D;
-            rx_raw_d   = LBlockR;
+            rx_raw_d   = decode(rx_coded_q);
           end
           R_BT_D, R_BT_T, R_BT_E: begin
             rx_state_d = RX_E;
-            rx_raw_d   = LBlockR;
+            rx_raw_d   = EBlockR;
           end
           default: begin
             rx_state_d = RX_E;
@@ -409,17 +411,17 @@ module pcs_rx_decoder
         case (r_bt_q)
           R_BT_C: begin
             rx_state_d = RX_C;
-            rx_raw_d   = EBlockR;
+            rx_raw_d   = decode(rx_coded_q);
           end
           R_BT_D: begin
             rx_state_d = RX_D;
-            rx_raw_d   = EBlockR;
+            rx_raw_d   = decode(rx_coded_q);
           end
           R_BT_T: begin
             case (r_bt_d)
               R_BT_C, R_BT_S: begin
                 rx_state_d = RX_T;
-                rx_raw_d   = EBlockR;
+                rx_raw_d   = decode(rx_coded_q);
               end
               R_BT_D, R_BT_T, R_BT_E: begin
                 rx_state_d = RX_E;
@@ -452,7 +454,7 @@ module pcs_rx_decoder
     if (rst_i) begin
       r_bt_q     <= R_BT_C;
       rx_state_q <= RX_INIT;
-      rx_coded_q <= '0;
+      rx_coded_q <= {{8{PCS_CTRL_IDLE}}, PCS_BT_C, PCS_SH_CTRL};
       rx_raw_o   <= LBlockR;
     end else begin
       r_bt_q     <= r_bt_d;
